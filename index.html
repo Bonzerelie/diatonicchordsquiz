@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Diatonic Chords Quiz</title>
+  <link rel="stylesheet" href="style.css" />
+
+  <script defer src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+</head>
+
+<body>
+  <div class="app" id="appRoot">
+    <header class="hero">
+      <picture class="heroTitle">
+        <source media="(max-width: 520px)" srcset="images/titlewrapped.png" />
+        <img class="heroTitleImg" src="images/title.png" alt="Diatonic Chords Quiz" />
+      </picture>
+
+      <p class="app-subtitle">
+        Identify the correct diatonic chord within a given Major scale. 
+        Use the dropdown menus to select the root note and quality, or use the <strong>keyboard input mode</strong> to build the triad!
+      </p>
+    </header>
+
+    <div id="beginModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="beginTitle">
+      <div class="modalCard" role="document">
+        <div class="modalHeader">
+          <h2 id="beginTitle">Welcome! 👋</h2>
+        </div>
+
+        <div class="modalBody">
+          <p>
+            This quiz challenges your knowledge of diatonic chords. You will be asked to identify a specific Roman numeral chord (e.g., <strong>IV</strong> or <strong>vi</strong>) within a given Major scale.
+          </p>
+          <p>
+            Identify the chord's root note and its quality (Major, Minor, or Diminished), or build the 3-note triad directly on the piano keyboard!
+          </p>
+
+          <div class="beginOptions" aria-label="print options">
+            <div class="beginOptionRow">
+              <label class="beginLabel" for="questionCountSelect">Number of questions</label>
+              <select id="questionCountSelect" class="beginSelect" aria-label="Number of questions">
+                <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+                <option value="4">4</option><option value="5">5</option><option value="6">6</option>
+                <option value="7">7</option><option value="8">8</option><option value="9">9</option>
+                <option value="10" selected>10</option><option value="11">11</option><option value="12">12</option>
+                <option value="13">13</option><option value="14">14</option><option value="15">15</option>
+                <option value="16">16</option><option value="17">17</option><option value="18">18</option>
+                <option value="19">19</option><option value="20">20</option>
+              </select>
+            </div>
+            <div class="beginAdvice" id="pageAdvice">—</div>
+          </div>
+        </div>
+
+        <div class="modalFooter">
+          <button id="beginBtn" class="primary pulse" type="button">Begin Game</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="controlsPanel controlsPanelActions" aria-label="top actions">
+      <div class="actionsRow actionsCentered">
+        <button id="infoBtn" type="button">Information</button>
+        <button id="inputModeBtn" type="button" disabled>Input mode: Dropdown</button>
+        <button id="downloadTaskBtn" type="button" disabled>Download as A4 task sheet</button>
+        <button id="downloadScorecardBtn" type="button" disabled>Download scorecard</button>
+        <button id="resetBtn" type="button" disabled>Reset game</button>
+      </div>
+    </section>
+
+    <section class="keyboardWrap" aria-label="piano keyboard">
+      <div id="topKeyboardMount" class="mount topKeyboardMount" aria-label="Interactive keyboard"></div>
+    </section>
+
+    <main class="quizWrap" aria-label="quiz">
+      <div class="quizHeaderRow">
+        <div class="quizTitle" id="quizTitle">
+          <img class="questionsBadge" src="images/questions.png" alt="Questions" />
+          <div id="kbdModeHint" class="kbdModeHint hidden">
+            Highlight the 3 correct notes of the triad on the keyboard. 
+          </div>
+        </div>
+        <div class="quizMeta" id="quizMeta">—</div>
+      </div>
+
+      <ol id="questionsList" class="questionsList" aria-label="questions"></ol>
+
+      <section class="controlsPanel controlsPanelActions" aria-label="submit">
+        <div class="actionsRow actionsCentered">
+          <button id="submitBtn" class="primary" type="button" disabled>Submit Answers</button>
+        </div>
+      </section>
+
+      <section id="resultsPanel" class="resultsPanel hidden" aria-label="results">
+        <div class="analysisCard">
+          <div class="analysisLabel">Results</div>
+          <div class="analysisBody" id="resultsSummary">—</div>
+        </div>
+
+        <section class="controlsPanel controlsPanelActions" aria-label="post actions">
+          <div class="actionsRow actionsCentered">
+            <button id="resetBtn2" type="button">Reset game</button>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <div id="infoModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
+      <div class="modalCard" role="document">
+        <div class="modalHeader">
+          <h2 id="infoTitle">Diatonic Chords Help 🧐</h2>
+        </div>
+        <div class="modalBody">
+          <p>
+            <strong>Diatonic chords</strong> are the chords naturally formed using only the notes from a specific scale. In a Major scale, building triads (three-note chords) on each scale degree creates a predictable pattern of chord qualities.
+          </p>
+          <p>
+            The pattern of chord qualities in any Major scale is:
+            <br><br><strong>I</strong>: Major
+            <br><strong>ii</strong>: Minor
+            <br><strong>iii</strong>: Minor
+            <br><strong>IV</strong>: Major
+            <br><strong>V</strong>: Major
+            <br><strong>vi</strong>: Minor
+            <br><strong>viiº</strong>: Diminished
+          </p>
+          <p>
+            Uppercase Roman numerals indicate Major chords, lowercase indicates Minor, and the small circle (º) indicates Diminished. Find the root note of the requested scale degree, then assign the correct quality to build the chord!
+          </p>
+        </div>
+        <div class="modalFooter">
+          <button id="infoOk" class="primary" type="button">Got it!</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="taskSheetTemplate" class="hidden" aria-hidden="true"></div>
+    <div id="scorecardTemplate" class="hidden" aria-hidden="true"></div>
+  </div>
+
+  <script defer src="script.js"></script>
+</body>
+</html>
