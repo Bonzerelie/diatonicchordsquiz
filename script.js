@@ -22,8 +22,8 @@
   const TASK_KBD_OCTAVES = 2;
   const TASK_KBD_INCLUDE_END_C = true;
 
-  const TASK_Q_PER_PAGE_KBD = 12;
-  const TASK_Q_PER_PAGE_DROPDOWN = 24;
+  const TASK_Q_PER_PAGE_KBD = 10;
+  const TASK_Q_PER_PAGE_DROPDOWN = 20;
 
   const PDF_MARGIN_PT = 18;
 
@@ -123,6 +123,11 @@
 
   const bufferPromiseCache = new Map();
   const activeVoices = new Set();
+
+  function playUiSound(filename) {
+    const audio = new Audio(`${AUDIO_DIR}/${filename}`);
+    audio.play().catch(() => {});
+  }
 
   function postHeightToParent(height) {
     if (window.parent === window) return;
@@ -604,24 +609,28 @@
   }
 
   function buildTaskSheetPages() {
-    const loadedAt = state.createdOnText ? `Created On: ${state.createdOnText}` : "";
+    const totalQ = state.questions.length;
     const limit = state.inputMode === INPUT_MODE.KEYBOARD ? TASK_Q_PER_PAGE_KBD : TASK_Q_PER_PAGE_DROPDOWN;
     const chunks = chunkArray(state.questions, limit);
 
     return chunks.map((chunk, pageIndex) => {
-      const page = document.createElement("div"); page.className = "printPage";
+      const page = document.createElement("div"); 
+      page.className = "printPage";
+      page.style.position = "relative";
+
       const titleImg = document.createElement("img"); titleImg.className = "sheetTitleImage"; titleImg.src = "images/titledownload.png"; titleImg.alt = "Diatonic Chords";
-      const title = document.createElement("div"); title.className = "sheetTitle"; title.textContent = "Diatonic Chords — Task Sheet";
-      const meta = document.createElement("div"); meta.className = "sheetMeta"; meta.textContent = `${loadedAt ? loadedAt + " • " : ""}${state.questions.length} questions • Page ${pageIndex + 1} / ${chunks.length}`;
+      const title = document.createElement("div"); title.className = "sheetTitle"; title.textContent = "Name: .........................................        Date: ...................";
       const list = document.createElement("ol"); list.className = "sheetList";
 
       if (state.inputMode === INPUT_MODE.DROPDOWN) {
         chunk.forEach((q, localIdx) => {
           const item = document.createElement("li"); item.className = "sheetQ";
           const qname = document.createElement("div"); qname.className = "sheetQName"; qname.textContent = `${pageIndex * limit + localIdx + 1}. ${questionTitle(q)}`;
+          const row = document.createElement("div"); row.className = "sheetLineRow";
           const box = document.createElement("div"); box.className = "sheetLine";
-          box.innerHTML = `<span>Chord:</span> <span class="dots">.........................................</span>`;
-          item.appendChild(qname); item.appendChild(box); list.appendChild(item);
+          box.innerHTML = `<span>Chord:</span> <span class="dots">..............................................................</span>`;
+          row.appendChild(box);
+          item.appendChild(qname); item.appendChild(row); list.appendChild(item);
         });
       } else {
         const printStartPitch = pitchFromPcOct(0, TASK_KBD_START_OCT);
@@ -635,12 +644,20 @@
         });
       }
 
-      page.appendChild(titleImg); page.appendChild(title); page.appendChild(meta);
-      if (state.inputMode === INPUT_MODE.KEYBOARD) {
-        const hint = document.createElement("div"); hint.className = "sheetHint"; hint.textContent = "Colour in / mark the 3 notes of the correct chord on the keyboards.";
-        page.appendChild(hint);
-      }
-      page.appendChild(list); return page;
+      page.appendChild(titleImg); page.appendChild(title); 
+      
+      const hint = document.createElement("div"); hint.className = "sheetHint"; 
+      hint.textContent = state.inputMode === INPUT_MODE.KEYBOARD ? "Colour in / mark the 3 notes of the correct chord on the keyboards for each question." : "Write the root note and quality of the correct chord on the dotted line for each question.";
+      page.appendChild(hint); 
+      
+      page.appendChild(list); 
+
+      const footer = document.createElement("div");
+      footer.style.cssText = "position: absolute; bottom: 0px; left: 0; right: 0; text-align: center; font-size: 12px; opacity: 0.8;";
+      footer.textContent = `${totalQ} questions • Page ${pageIndex + 1} / ${chunks.length}`;
+      page.appendChild(footer);
+
+      return page;
     });
   }
 
@@ -654,23 +671,27 @@
 
   function buildScorecardPages(playerName, total, max) {
     const loadedAt = state.createdOnText ? `Created On: ${state.createdOnText}` : "";
+    const totalQ = state.questions.length;
     const chunks = chunkArray(state.questions, 24);
 
     return chunks.map((chunk, pageIndex) => {
       const page = document.createElement("div"); page.className = "printPage";
       const titleImg = document.createElement("img"); titleImg.className = "sheetTitleImage"; titleImg.src = "images/titledownload.png"; titleImg.alt = "Diatonic Chords";
       const title = document.createElement("div"); title.className = "sheetTitle"; title.textContent = "Diatonic Chords — Scorecard";
-      const meta = document.createElement("div"); meta.className = "sheetMeta"; meta.textContent = `${loadedAt ? loadedAt + " • " : ""}${max} questions • Page ${pageIndex + 1} / ${chunks.length}`;
+      const meta = document.createElement("div"); meta.className = "sheetMeta"; meta.textContent = `${loadedAt ? loadedAt + " • " : ""}${totalQ} questions • Page ${pageIndex + 1} / ${chunks.length}`;
       page.appendChild(titleImg); page.appendChild(title); page.appendChild(meta);
 
       if (pageIndex === 0) {
         const top = document.createElement("div"); top.className = "sheetQ";
+        top.style.marginBottom = "10px";
         top.innerHTML = `<div class="sheetQName">Name: ${escapeHtml(playerName)}</div><div style="font-weight:900;">Score: ${total} / ${max} (${Math.round((total / max) * 1000) / 10}%)</div>`;
         page.appendChild(top);
       }
 
       const list = document.createElement("ol"); list.className = "sheetList";
+      const startIdx = pageIndex * 24;
       chunk.forEach((q, localIdx) => {
+        const idx = startIdx + localIdx;
         const item = document.createElement("li"); item.className = "sheetQ";
         let chosen, correct;
         if (state.inputMode === INPUT_MODE.KEYBOARD) {
@@ -680,7 +701,12 @@
           chosen = (!q.userRootName || !q.userQuality) ? "—" : `${q.userRootName} ${q.userQuality}`;
           correct = `${q.correctRootName} ${q.correctQuality}`;
         }
-        item.innerHTML = `<div class="sheetQName">${pageIndex * 24 + localIdx + 1}. ${questionTitle(q)} — ${q.marks} / 1</div><div style="font-weight:800; font-size:12px; opacity:.9; line-height:1.45;">Your answer: <strong>${escapeHtml(chosen)}</strong><br>Correct: <strong>${escapeHtml(correct)}</strong></div>`;
+        item.innerHTML = `
+          <div class="sheetQName">${idx + 1}. ${questionTitle(q)} — ${q.marks} / 1</div>
+          <div style="font-weight:800; font-size:12px; opacity:.9; line-height:1.45;">
+            Your answer: <strong>${escapeHtml(chosen)}</strong><br>
+            Correct: <strong>${escapeHtml(correct)}</strong>
+          </div>`;
         list.appendChild(item);
       });
       page.appendChild(list); return page;
@@ -689,11 +715,13 @@
 
   async function downloadScorecardPdf() {
     if (!state.submitted) { alert("Submit your answers first."); return; }
-    const name = (window.prompt("Enter your name for the scorecard:", localStorage.getItem("diatonic_player_name") || "") ?? "").trim();
+    const prev = localStorage.getItem("diatonic_player_name") || "";
+    const name = (window.prompt("Enter your name for the scorecard:", prev) ?? "").trim();
+    const playerName = name || "Player";
     if (name) localStorage.setItem("diatonic_player_name", name);
     const total = state.questions.reduce((a, q) => a + (q.marks || 0), 0);
     const fileStamp = new Date().toISOString().slice(0, 10);
-    await renderHtmlPagesToPdf({ hostEl: scorecardTemplate, pages: buildScorecardPages(name || "Player", total, state.questions.length), filename: `Diatonic Chords Scorecard (${name || "Player"}) (${fileStamp}).pdf` });
+    await renderHtmlPagesToPdf({ hostEl: scorecardTemplate, pages: buildScorecardPages(playerName, total, state.questions.length), filename: `Diatonic Chords Scorecard (${playerName}) (${fileStamp}).pdf` });
   }
 
   function initTopKeyboard() {
@@ -706,20 +734,21 @@
 
   function bindEvents() {
     questionCountSelect?.addEventListener("change", updatePageAdvice);
-    beginBtn.addEventListener("click", async () => { await resumeAudioIfNeeded(); startGame(); });
-    infoBtn.addEventListener("click", () => infoModal.classList.remove("hidden"));
-    infoOk.addEventListener("click", () => infoModal.classList.add("hidden"));
+    beginBtn.addEventListener("click", async () => { playUiSound("select1.mp3"); await resumeAudioIfNeeded(); startGame(); });
+    infoBtn.addEventListener("click", () => { playUiSound("select1.mp3"); infoModal.classList.remove("hidden"); });
+    infoOk.addEventListener("click", () => { playUiSound("back1.mp3"); infoModal.classList.add("hidden"); });
     infoModal.addEventListener("click", (e) => { if (e.target === infoModal) infoModal.classList.add("hidden"); });
     inputModeBtn.addEventListener("click", () => {
       if (!state.started || state.submitted) return;
+      playUiSound("select1.mp3");
       state.inputMode = state.inputMode === INPUT_MODE.DROPDOWN ? INPUT_MODE.KEYBOARD : INPUT_MODE.DROPDOWN;
       syncInputModeBtnText(); updateKeyboardModeHint(); renderQuiz();
     });
-    downloadTaskBtn.addEventListener("click", downloadTaskSheetPdf);
-    downloadScorecardBtn.addEventListener("click", downloadScorecardPdf);
+    downloadTaskBtn.addEventListener("click", () => { playUiSound("select1.mp3"); downloadTaskSheetPdf(); });
+    downloadScorecardBtn.addEventListener("click", () => { playUiSound("select1.mp3"); downloadScorecardPdf(); });
     submitBtn.addEventListener("click", () => { if (!state.started || state.submitted) return; markAll(); });
-    resetBtn.addEventListener("click", resetGameToInitial);
-    resetBtn2.addEventListener("click", resetGameToInitial);
+    resetBtn.addEventListener("click", () => { playUiSound("select1.mp3"); resetGameToInitial(); });
+    resetBtn2.addEventListener("click", () => { playUiSound("select1.mp3"); resetGameToInitial(); });
     document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !infoModal.classList.contains("hidden")) infoModal.classList.add("hidden"); });
   }
 
